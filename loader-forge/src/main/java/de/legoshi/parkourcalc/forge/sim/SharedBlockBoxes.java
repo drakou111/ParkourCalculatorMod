@@ -10,6 +10,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 public final class SharedBlockBoxes {
 
@@ -44,10 +45,10 @@ public final class SharedBlockBoxes {
         p.rayTrace(reach, 1.0F);
         p.rotationYawHead = headYaw;
         p.rotationPitch = headPitch;
-        LookedBoxes out = known;
+        LookedBoxes out = known.near(p.posX, p.posY, p.posZ);
         for (int i = 0; i < BLOCKS.length; i++) {
             Hitbox seen = read(BLOCKS[i]);
-            if (!seen.equals(UNTOUCHED)) out = out.with(NAMES[i], seen);
+            if (!seen.equals(UNTOUCHED)) out = out.with(NAMES[i], seen, p.posX, p.posY, p.posZ);
         }
         return out;
     }
@@ -70,16 +71,20 @@ public final class SharedBlockBoxes {
         AxisAlignedBB near = p.getEntityBoundingBox().addCoord(p.motionX, p.motionY, p.motionZ).expand(NEAR, NEAR, NEAR);
         BlockPos[] nearest = new BlockPos[BLOCKS.length];
         double[] distance = new double[BLOCKS.length];
-        for (int y = Math.max(0, MathHelper.floor_double(near.minY)); y <= Math.min(255, MathHelper.floor_double(near.maxY)); y++) {
-            for (int x = MathHelper.floor_double(near.minX); x <= MathHelper.floor_double(near.maxX); x++) {
-                for (int z = MathHelper.floor_double(near.minZ); z <= MathHelper.floor_double(near.maxZ); z++) {
-                    BlockPos pos = new BlockPos(x, y, z);
-                    Block block = world.getBlockState(pos).getBlock();
+        int fromY = Math.max(0, MathHelper.floor_double(near.minY));
+        int toY = Math.min(255, MathHelper.floor_double(near.maxY));
+        for (int x = MathHelper.floor_double(near.minX); x <= MathHelper.floor_double(near.maxX); x++) {
+            for (int z = MathHelper.floor_double(near.minZ); z <= MathHelper.floor_double(near.maxZ); z++) {
+                ExtendedBlockStorage[] column = world.getChunkFromChunkCoords(x >> 4, z >> 4).getBlockStorageArray();
+                for (int y = fromY; y <= toY; y++) {
+                    ExtendedBlockStorage section = column[y >> 4];
+                    if (section == null) continue;
+                    Block block = section.getBlockByExtId(x & 15, y & 15, z & 15);
                     if (!has(block)) continue;
                     double d = p.getDistanceSq(x + 0.5, y + 0.5, z + 0.5);
                     for (int i = 0; i < BLOCKS.length; i++) {
                         if (block != BLOCKS[i] || nearest[i] != null && distance[i] <= d) continue;
-                        nearest[i] = pos;
+                        nearest[i] = new BlockPos(x, y, z);
                         distance[i] = d;
                     }
                 }
