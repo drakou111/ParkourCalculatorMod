@@ -42,7 +42,6 @@ final class HopPath {
     private static final double DEEP = 0.05;
     private static final int MOST_WAYS = 600;
     private static final int FEW_WAYS = 40;
-    private static final int HASTY_WAYS = 100;
     private static final double SLANT = 45.0;
     private static final int CLAMPS = 8;
     private static final int SETTLED = 2;
@@ -137,7 +136,6 @@ final class HopPath {
     private double room = KEPT[0];
     private HopSides kept;
     HopSides base;
-    boolean hasty;
     private Right right;
     double[][] guide;
     private int offset;
@@ -261,15 +259,14 @@ final class HopPath {
         }
         long from = solves;
         boolean out = false;
-        boolean gives = hasty && landed == null && most == MOST_WAYS;
         Set<Room> seen = new HashSet<Room>();
         List<double[]> dead = new ArrayList<double[]>();
         for (int ways = 0; !open.isEmpty() && !stopped.getAsBoolean(); ways++) {
-            if (ways >= (gives ? HASTY_WAYS : most) || solves - from > cap) {
+            if (ways >= most || solves - from > cap) {
                 if (!looks) {
-                    end.vague = !gives;
+                    end.vague = true;
                 }
-                return !gives;
+                return true;
             }
             Way way = open.poll();
             leans = false;
