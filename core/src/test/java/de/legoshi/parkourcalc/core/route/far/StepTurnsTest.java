@@ -78,4 +78,17 @@ public class StepTurnsTest {
         }
         assertTrue(busy.values().toString(), busy.values().stream().allMatch(count -> count <= 2));
     }
+
+    @Test
+    public void aLaterButFasterLandingDoesNotWaitForAllSlowerOnes() {
+        StepBoard board = board(8);
+        StepArrival last = null;
+        for (int i = 0; i < 6; i++) {
+            last = lands(board, stands(1.5 + 0.03 * i), 5);
+        }
+        FastPlayer fast = stands(1.5);
+        fast.motionX = 0.25;
+        StepArrival later = lands(board, fast, 9);
+        assertTrue(later.crowd + " " + last.crowd, later.crowd < last.crowd);
+    }
 }
