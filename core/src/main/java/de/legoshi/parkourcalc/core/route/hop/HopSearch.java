@@ -828,6 +828,7 @@ public final class HopSearch {
                 if (tail != null) {
                     path.eases(slack);
                     path.base = before;
+                    path.hasty = true;
                 }
                 boolean opens = path.opens(node, null);
                 boolean exact = opens && doors != null && lands(node);
