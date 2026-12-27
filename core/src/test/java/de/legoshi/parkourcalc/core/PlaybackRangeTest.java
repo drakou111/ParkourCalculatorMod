@@ -1,5 +1,6 @@
 package de.legoshi.parkourcalc.core;
 
+import de.legoshi.parkourcalc.core.sim.Checkpoint;
 import de.legoshi.parkourcalc.core.sim.SimulationRunner;
 import de.legoshi.parkourcalc.core.sim.Vec3dCore;
 import de.legoshi.parkourcalc.core.ui.InputData;
@@ -63,7 +64,12 @@ public class PlaybackRangeTest {
     public void everyRowHandsOverTheCheckpointBehindIt() {
         InputData data = rows(6);
         FakePlaybackBridge bridge = new FakePlaybackBridge();
-        SimulationRunner runner = new SimulationRunner(new FakeSimulator());
+        SimulationRunner runner = new SimulationRunner(new FakeSimulator() {
+            @Override
+            public Checkpoint saveCheckpoint() {
+                return new Checkpoint() { };
+            }
+        });
         runner.simulate(data);
         PlaybackController pc = controller(bridge, runner, data);
 
