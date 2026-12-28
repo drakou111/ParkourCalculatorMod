@@ -383,7 +383,7 @@ final class StepScout {
             }
         }
         long nanos = (long) (seconds(ahead.level) * 1.0e9);
-        boolean together = StepBounces.springs(step.from) ? ahead.level > 0 && steps.bounces(ahead.from, step, nanos, ahead.level - 1, landings)
+        boolean together = StepBounces.springs(step.from) ? ahead.level > 0 && steps.bounces(ahead.from, step, nanos, (ahead.level - 1) % StepGoals.MOST_PARTS, landings)
                 : ahead.level > STANDING && steps.together(ahead.from, step, nanos, landings);
         if (!together || landings.isEmpty()) {
             steps.tries(ahead.from, step, steps.goal(step), Integer.MAX_VALUE, nanos, springs, landings);
