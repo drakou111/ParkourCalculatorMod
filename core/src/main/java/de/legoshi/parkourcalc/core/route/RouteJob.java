@@ -45,6 +45,8 @@ final class RouteJob {
     private static final int WHOLE_TICKS = 60;
     private static final double LONG_TICKS = 250.0;
     private static final double APART = 48.0;
+    private static final long LATE_NANOS = 15_000_000_000L;
+    private static final long LATEST_NANOS = 45_000_000_000L;
     private static final long ALONE_NANOS = Runtime.getRuntime().availableProcessors() < 8 ? 2_000_000_000L : 500_000_000L;
     private static final long BUDGET_NANOS = 120_000_000_000L;
     private static final int SMOOTH_SHARE = 4;
@@ -123,6 +125,7 @@ final class RouteJob {
     private volatile boolean pressed;
     private volatile boolean pressEnds;
     private volatile boolean roams;
+    private volatile long roamsAfter = Long.MAX_VALUE;
     private volatile RoutePresser.Pressed walked;
     private volatile int stops;
     private volatile boolean hurries;
@@ -367,8 +370,16 @@ final class RouteJob {
         hands = 1;
         if (given != null) given.join();
         doors = gone ? null : doors == null && ticks == 0 && !over() ? doors() : doors;
+        roams = doors != null && doors.left >= LONG_TICKS;
+        roamsAfter = doors == null ? Long.MAX_VALUE : doors.left >= FAR_TICKS ? LATE_NANOS : LATEST_NANOS;
         if (ticks == 0 && doors != null && !over()) {
             doors.run();
+            doors = null;
+            if (walked != null && (roams || ticks > LONG_TICKS)) {
+                roams = true;
+                if (!over()) shorten(walked);
+                return;
+            }
         } else if (ticks == 0 && !far && !over() && !isKnownWithClicks()) new RouteSteps().search(task(ask.threads, ends).with(() -> presser.needsAll() ? 1 : ask.threads).until(() -> ticks > 0), this::lands);
         hands = ticks <= WHOLE_TICKS ? Math.max(1, ask.threads / 2) : 1;
         for (int known = 0; given == null && !pressed && ticks != known && !ends.getAsBoolean(); ) {
@@ -389,10 +400,19 @@ final class RouteJob {
         return Far.of(Far.of(to.min.x - origin.posX, to.min.z - origin.posZ), to.min.y - origin.posY) >= APART;
     }
 
+    private boolean roams() {
+        roams |= ticks == 0 && System.nanoTime() - began > roamsAfter;
+        return roams;
+    }
+
+    private boolean isLate() {
+        return System.nanoTime() - began > LATE_NANOS;
+    }
+
     private RouteSteps.Doors doors() {
         if (!ask.presses || ask.shortens || ask.known != null || isKnownWithClicks()) return null;
         FastWorld[] plain = RouteWorld.stretched(worlds, RouteAsk.MOST_TICKS);
-        RouteEngine.Task task = task(ask.threads, this::over).with(() -> roams ? ask.threads : presser.needsAll() ? 1 : (ask.threads + 1) / PRESS_SHARE).until(() -> ticks > 0);
+        RouteEngine.Task task = task(ask.threads, this::over).with(() -> roams() ? ask.threads : presser.needsAll() && !isLate() ? 1 : (ask.threads + 1) / PRESS_SHARE).until(() -> ticks > 0);
         return RouteSteps.doors(task, new PressLeg(new HopScenes()), ask.hints, ask.pitch, back != null, found -> {
             if (found.clicks.length == 0) return lands(found.keys, found.yaws);
             boolean taken = lands(found, plain);
@@ -484,7 +504,7 @@ final class RouteJob {
     private void press() {
         FastWorld[] plain = RouteWorld.stretched(worlds, RouteAsk.MOST_TICKS);
         int threads = isKnownWithClicks() ? Math.max(1, ask.threads - 1) : (ask.threads + 1) / PRESS_SHARE;
-        RouteEngine.Task task = pressing(threads, plain, () -> over() || roams || !pressed && settled());
+        RouteEngine.Task task = pressing(threads, plain, () -> over() || roams() || !pressed && settled());
         progress.nothingToPress = !presser.search(task, ask.pitch, back != null, ask.most < ask.old.size() ? known() : null, found -> found.clicks.length == 0 ? lands(found.keys, found.yaws) : lands(found, plain));
         long found = System.nanoTime();
         presser.calm(pressing(threads, plain, () -> stops > 0 || calmed(found, ticks, Math.max(LATE_CALM_NANOS, ticks * LATE_ROW_NANOS))));

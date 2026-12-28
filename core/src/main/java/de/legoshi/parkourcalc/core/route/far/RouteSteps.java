@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 public final class RouteSteps implements RouteEngine {
-
     private static final long KEPT_MEGABYTES = 150L;
     private static final long WORKER_MEGABYTES = 116L;
 
