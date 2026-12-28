@@ -31,12 +31,12 @@ final class StepLeaps {
         double[] pad = ends && step.to.stands() ? StepTrial.pad(board.task.goal, step.to) : step.to.region;
         StepWorlds worlds = board.worlds(from);
         StepLeap leap = leaps.get();
-        long until = System.nanoTime() + nanos;
+        StepClock until = StepClock.after(nanos);
         long[] looks = {0L};
         boolean[] over = {false};
         BooleanSupplier stop = () -> {
             if (looks[0]++ % LOOKS == 0L) {
-                over[0] = System.nanoTime() > until || board.task.over();
+                over[0] = until.over() || board.task.over();
             }
             return over[0];
         };
