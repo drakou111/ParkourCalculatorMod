@@ -124,6 +124,7 @@ public final class RouteCalm implements RouteSmoother {
     private boolean ladders;
     private boolean pushes;
     private double[] keeps;
+    private ThrustCamera.Desk desk;
     private int[] broken;
     private boolean lands;
     private boolean again;
@@ -232,7 +233,7 @@ public final class RouteCalm implements RouteSmoother {
         boolean camera(Way way, int first, int last) {
             refine(way, 1);
             if (camera == null) {
-                camera = new ThrustCamera(model, origin.yaw, way.place);
+                camera = new ThrustCamera(model, origin.yaw, way.place, desk);
             }
             double[][] pull = step.pull(way.yaw, way.set);
             double[][] aim = step.thrust();
@@ -338,7 +339,7 @@ public final class RouteCalm implements RouteSmoother {
 
         Way split(Way from, double hold, int turns, int first, int last) {
             if (camera == null) {
-                camera = new ThrustCamera(model, origin.yaw, from.place);
+                camera = new ThrustCamera(model, origin.yaw, from.place, desk);
             }
             window(from, first, last);
             step.window(Math.max(0, first - EDGE), Math.min(n, last + EDGE));
@@ -584,6 +585,7 @@ public final class RouteCalm implements RouteSmoother {
         n = task.ticks();
         low = 0;
         high = n;
+        desk = new ThrustCamera.Desk(n);
         keeps = new double[n + 1];
         broken = new int[n + 1];
         lands = false;
