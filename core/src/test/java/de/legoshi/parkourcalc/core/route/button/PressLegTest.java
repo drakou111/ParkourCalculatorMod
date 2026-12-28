@@ -57,7 +57,11 @@ public class PressLegTest {
     private boolean searches(List<RoutePresser.Pressed> seen) {
         long until = System.nanoTime() + 40_000_000_000L;
         RouteEngine.Task task = new RouteEngine.Task(world, null, start(), goal(), 2, () -> 0, () -> !seen.isEmpty() || System.nanoTime() > until, Thread::new);
-        return RouteSteps.pressed(task, new PressLeg(new HopScenes()), Collections.<ButtonHint>emptyList(), 0.0F, false, () -> { }, seen::add);
+        RouteSteps.Doors doors = RouteSteps.doors(task, new PressLeg(new HopScenes()), Collections.<ButtonHint>emptyList(), 0.0F, false, seen::add);
+        if (doors != null) {
+            doors.run();
+        }
+        return doors != null;
     }
 
     private FastPlayer start() {

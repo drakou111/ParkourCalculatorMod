@@ -39,6 +39,7 @@ final class RouteJob {
     static final String FULL = "Route search failed: Ran out of memory";
     private static final int FAR_TICKS = 90;
     private static final int WHOLE_TICKS = 60;
+    private static final double LONG_TICKS = 250.0;
     private static final long ALONE_NANOS = Runtime.getRuntime().availableProcessors() < 8 ? 2_000_000_000L : 500_000_000L;
     private static final long BUDGET_NANOS = 120_000_000_000L;
     private static final int SMOOTH_SHARE = 4;
@@ -326,6 +327,12 @@ final class RouteJob {
     }
 
     private void search() throws InterruptedException {
+        RouteSteps.Doors doors = doors();
+        if (doors != null && doors.left >= LONG_TICKS) {
+            roams = true;
+            doors.run();
+            return;
+        }
         Thread press = ask.presses ? task(1, this::over).beside(this::press) : null;
         if (ask.known != null) {
             Played known = RouteRows.play(ask.known, origin, worlds);
@@ -340,7 +347,10 @@ final class RouteJob {
         while (first.isAlive() && ticks == 0 && System.nanoTime() - began < ALONE_NANOS) first.join(LOOK_MILLIS);
         hands = 1;
         if (given != null) given.join();
-        if (ticks == 0 && !far && !over() && !isKnownWithClicks() && !doors(ends)) new RouteSteps().search(task(ask.threads, ends).with(() -> presser.needsAll() ? 1 : ask.threads).until(() -> ticks > 0), this::lands);
+        if (ticks == 0 && doors != null && !over()) {
+            roams = true;
+            doors.run();
+        } else if (ticks == 0 && !far && !over() && !isKnownWithClicks()) new RouteSteps().search(task(ask.threads, ends).with(() -> presser.needsAll() ? 1 : ask.threads).until(() -> ticks > 0), this::lands);
         hands = ticks <= WHOLE_TICKS ? Math.max(1, ask.threads / 2) : 1;
         for (int known = 0; given == null && !pressed && ticks != known && !ends.getAsBoolean(); ) {
             Path from = best();
@@ -355,11 +365,11 @@ final class RouteJob {
         if (press != null) press.join();
     }
 
-    private boolean doors(BooleanSupplier ends) {
-        if (!ask.presses || ask.shortens) return false;
+    private RouteSteps.Doors doors() {
+        if (!ask.presses || ask.shortens || ask.known != null) return null;
         FastWorld[] plain = RouteWorld.stretched(worlds, RouteAsk.MOST_TICKS);
-        RouteEngine.Task task = task(ask.threads, ends).with(() -> roams ? ask.threads : hands()).until(() -> ticks > 0);
-        return RouteSteps.pressed(task, new PressLeg(new HopScenes()), ask.hints, ask.pitch, back != null, () -> roams = true, found -> found.clicks.length == 0 ? lands(found.keys, found.yaws) : lands(found, plain));
+        RouteEngine.Task task = task(ask.threads, this::over).with(() -> roams ? ask.threads : hands()).until(() -> ticks > 0);
+        return RouteSteps.doors(task, new PressLeg(new HopScenes()), ask.hints, ask.pitch, back != null, found -> found.clicks.length == 0 ? lands(found.keys, found.yaws) : lands(found, plain));
     }
 
     private int hands() {
