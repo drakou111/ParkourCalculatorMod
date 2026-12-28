@@ -90,7 +90,7 @@ final class HopLeap {
 
     int stand(boolean calm, double run) {
         double scale = HopTree.scale(run);
-        if (calm && pad.slip <= HopTree.STILL) {
+        if (calm && pad.slip <= (float) HopTree.STILL) {
             return stand(calm(run), effort == Effort.SURE ? SLIPS : 1.0);
         }
         if (effort != Effort.SURE) {
