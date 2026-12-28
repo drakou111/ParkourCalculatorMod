@@ -1,5 +1,6 @@
 package de.legoshi.parkourcalc.core.route.button;
 
+import de.legoshi.parkourcalc.core.route.far.StepClock;
 import de.legoshi.parkourcalc.core.route.far.StepPresser;
 import de.legoshi.parkourcalc.core.route.hop.HopGoal;
 import de.legoshi.parkourcalc.core.route.hop.HopScenes;
@@ -50,7 +51,7 @@ public final class PressLeg implements StepPresser {
         private final HopGoal goal;
         private final BooleanSupplier stopped;
         private int most;
-        private long until;
+        private StepClock until = StepClock.after(0L);
         private PressWay best;
 
         private Work(HopGoal goal, int most, BooleanSupplier stopped) {
@@ -60,11 +61,11 @@ public final class PressLeg implements StepPresser {
         }
 
         private boolean over() {
-            return stopped.getAsBoolean() || System.nanoTime() >= until;
+            return stopped.getAsBoolean() || until.over();
         }
 
         private boolean goes(PressWay from, HopSearch search, long nanos) {
-            until = System.nanoTime() + nanos;
+            until = StepClock.after(nanos);
             search.shorterThan(Math.max(1, most - from.keys.length));
             return search.run(this::over);
         }
