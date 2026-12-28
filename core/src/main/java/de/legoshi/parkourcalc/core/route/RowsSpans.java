@@ -130,6 +130,7 @@ final class RowsSpans {
     private volatile Least least;
     private Played way;
     private List<Span> spans = new ArrayList<Span>();
+    boolean keepsEnd;
 
     RowsSpans(FastWorld[] worlds) {
         this.worlds = worlds;
@@ -206,7 +207,7 @@ final class RowsSpans {
             for (int b = a + 1; b < joints.size(); b++) {
                 int from = joints.get(a);
                 int to = joints.get(b);
-                if (to - from < LEAST || !ends(way, to, worlds)) continue;
+                if (to - from < LEAST || !ends(way, to, worlds) || keepsEnd && to == way.keys.length) continue;
                 Known known = all.computeIfAbsent(name(way, from, to), key -> new Known(1));
                 boolean lands = lands(way, to);
                 long landings = joints.subList(a + 1, b + 1).stream().filter(joint -> lands(way, joint)).count();
