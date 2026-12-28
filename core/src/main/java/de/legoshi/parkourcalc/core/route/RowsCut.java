@@ -201,7 +201,7 @@ final class RowsCut {
         }
     }
 
-    private void ways(Supplier<Played> now, RouteEngine.Task task, RouteEngine.Found found) {
+    void ways(Supplier<Played> now, RouteEngine.Task task, RouteEngine.Found found) {
         while (now.get() == null) {
             if (task.over()) {
                 return;

@@ -133,9 +133,15 @@ final class RowsParts {
             FastPlayer from = now.states[0];
             RowsCut cut = new RowsCut(rows, Collections.<InputRow>emptyList(), from, worlds, worlds);
             if (!last) cut.keepsEnd();
-            long until = System.currentTimeMillis() + (long) (LEAST_MILLIS * nanos / FIRST_NANOS);
-            cut.spans(() -> now, task.to(goal, worlds, from, () -> now.keys.length, () -> refused >= REFUSALS || System.currentTimeMillis() > until || cut.isThrough(now, nanos)).on(hands), this::takes, () -> {
+            long millis = (long) (LEAST_MILLIS * nanos / FIRST_NANOS);
+            cut.spans(() -> now, during(task, hands, millis, () -> cut.isThrough(now, nanos)), this::takes, () -> {
             });
+            cut.ways(() -> now, during(task, hands, millis, () -> false), this::takes);
+        }
+
+        private RouteEngine.Task during(RouteEngine.Task task, int hands, long millis, BooleanSupplier over) {
+            long until = System.currentTimeMillis() + millis;
+            return task.to(goal, worlds, now.states[0], () -> now.keys.length, () -> refused >= REFUSALS || System.currentTimeMillis() > until || over.getAsBoolean()).on(hands);
         }
     }
 
