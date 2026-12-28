@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BooleanSupplier;
 import java.util.stream.IntStream;
 
 final class RowsParts {
@@ -32,6 +33,7 @@ final class RowsParts {
     private static final int ROUNDS = 10;
     private static final double LONGER = 2.0;
     private static final long LEAST_MILLIS = 1500L;
+    private static final long SWAP_MILLIS = 2500L;
     private static final long LOOK_MILLIS = 300L;
 
     interface Taker {
@@ -121,9 +123,11 @@ final class RowsParts {
 
         private void shorten(RouteEngine.Task task, int hands, double nanos) {
             Set<Long> swapped = new HashSet<Long>();
-            for (Played way = null; way != now && !task.over(); ) {
+            long swaps = System.currentTimeMillis() + SWAP_MILLIS;
+            BooleanSupplier over = () -> task.over() || refused >= REFUSALS || System.currentTimeMillis() > swaps;
+            for (Played way = null; way != now && !over.getAsBoolean(); ) {
                 way = now;
-                new RowsSwap(worlds, goal, swapped, task::over, this::takes).swap(way);
+                new RowsSwap(worlds, goal, swapped, over, this::takes).swap(way);
             }
             if (nanos == 0.0) return;
             FastPlayer from = now.states[0];
