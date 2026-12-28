@@ -42,8 +42,9 @@ final class RowsParts {
     private static final double LONGER = 2.0;
     private static final long LEAST_MILLIS = 1500L;
     private static final long SWAP_MILLIS = 2500L;
+    private static final long WAYS_SHARE = 3L;
     private static final long SHORTCUT_MILLIS = 3000L;
-    private static final long LOOK_MILLIS = 300L;
+    private static final long LOOK_MILLIS = 100L;
     private static final int AROUND = 60;
     private static final long PRESS_MILLIS = 6000L;
 
@@ -80,8 +81,11 @@ final class RowsParts {
             System.arraycopy(played.keys, to, keys, now, n - to);
             System.arraycopy(played.yaws, to, yaws, now, n - to);
             System.arraycopy(played.states, to, states, now, n - to + 1);
-            if (!follows(keys, yaws, states, seen, from)) return null;
-            return taker.take(keys, yaws, clicks(from, to, piece.clicks, size - n));
+            int[] pressed = clicks(from, to, piece.clicks, size - n);
+            float[] plain = yaws.clone();
+            follows(keys, plain, states, seen, from, false);
+            Whole whole = taker.take(keys.clone(), plain, pressed);
+            return whole != null ? whole : follows(keys, yaws, states, seen, from, true) ? taker.take(keys, yaws, pressed) : null;
         }
 
         private int[] clicks(int from, int to, int[] between, int by) {
@@ -90,13 +94,13 @@ final class RowsParts {
             return IntStream.concat(IntStream.concat(before, Arrays.stream(between).map(click -> click + from)), after).toArray();
         }
 
-        private boolean follows(int[] keys, float[] yaws, FastPlayer[] states, FastWorld[] seen, int from) {
+        private boolean follows(int[] keys, float[] yaws, FastPlayer[] states, FastWorld[] seen, int from, boolean steers) {
             FastPlayer p = played.states[from].copy();
             Movement189 movement = Movement189.on(seen[0]);
             int next = from;
             int lost = 0;
             for (int i = from; i < keys.length; i++) {
-                if (i >= next && !Part.isBeside(p, states[i], ON)) {
+                if (steers && i >= next && !Part.isBeside(p, states[i], ON)) {
                     int end = Math.min(keys.length, i + STEERS);
                     long until = System.nanoTime() + STEER_NANOS;
                     RowsReturn.Result back = RowsReturn.after(Arrays.copyOfRange(seen, i, end + 1), p.copy(), Arrays.copyOf(keys, end), Arrays.copyOf(yaws, end), Arrays.copyOf(states, end + 1), i, () -> System.nanoTime() > until);
@@ -229,13 +233,17 @@ final class RowsParts {
             presser.search(pressing, 0.0F, false, known, pressed -> takes(pressed, plain));
         }
 
-        private void shorten(RouteEngine.Task task, int hands, int sharers, double nanos) {
+        private void swaps(RouteEngine.Task task) {
             long swaps = System.currentTimeMillis() + SWAP_MILLIS;
             BooleanSupplier over = () -> task.over() || refused >= REFUSALS || System.currentTimeMillis() > swaps;
             for (Played way = null; way != now.way && !over.getAsBoolean(); ) {
                 way = now.way;
                 new RowsSwap(worlds, goal, swapped, over, this::takes).swap(way);
             }
+        }
+
+        private void shorten(RouteEngine.Task task, int hands, int sharers, double nanos) {
+            swaps(task);
             FastPlayer from = now.way.states[0];
             RowsCut cut = new RowsCut(rows, Collections.<InputRow>emptyList(), from, worlds, worlds);
             if (!last) cut.keepsEnd();
@@ -243,7 +251,7 @@ final class RowsParts {
             long millis = (long) (LEAST_MILLIS * nanos / FIRST_NANOS);
             cut.spans(() -> now.way, during(task, hands, millis, () -> cut.isThrough(now.way, nanos)), this::takes, () -> {
             });
-            RouteEngine.Task others = during(task, hands, millis, () -> false);
+            RouteEngine.Task others = during(task, hands, millis / WAYS_SHARE, () -> false);
             if (millis >= SHORTCUT_MILLIS) cut.shortcuts(() -> now.way, others, this::takes);
             else cut.ways(() -> now.way, others, this::takes);
         }
@@ -270,22 +278,32 @@ final class RowsParts {
     }
 
     void shorten(RouteEngine.Task task) {
+        boolean isLong = whole.rows.size() > RouteJob.LONG_TICKS;
+        begins(parts(SIZE));
+        crew(task, task.threads, () -> {
+            for (Part part = next(); part != null && !task.over(); part = next()) part.swaps(task);
+        });
         for (int round = 0; round < ROUNDS && !task.over(); round++) {
             double nanos = FIRST_NANOS * Math.pow(LONGER, round);
             long millis = PRESS_MILLIS << round / 2;
-            boolean isLong = whole.rows.size() > RouteJob.LONG_TICKS;
-            parts = isLong && round % 2 == 0 ? around() : parts(isLong || round % 2 == 0 ? SIZE : SIZE / 2);
-            next = 0;
-            open = parts.size();
-            List<Thread> crew = new ArrayList<Thread>();
+            begins(isLong && round % 2 == 0 ? around() : parts(isLong || round % 2 == 0 ? SIZE : SIZE / 2));
             int hands = Math.max(1, task.threads / Math.max(1, parts.size()));
             int sharers = Math.max(1, task.threads / hands);
-            for (int i = 0; i < sharers; i++) {
-                crew.add(task.beside(() -> work(task, hands, sharers, nanos, millis)));
-            }
-            for (Thread t : crew) waits(t);
-            joins();
+            crew(task, sharers, () -> work(task, hands, sharers, nanos, millis));
         }
+    }
+
+    private void begins(List<Part> parts) {
+        this.parts = parts;
+        next = 0;
+        open = parts.size();
+    }
+
+    private void crew(RouteEngine.Task task, int hands, Runnable work) {
+        List<Thread> crew = new ArrayList<Thread>();
+        for (int i = 0; i < hands; i++) crew.add(task.beside(work));
+        for (Thread t : crew) waits(t);
+        joins();
     }
 
     private void waits(Thread t) {
