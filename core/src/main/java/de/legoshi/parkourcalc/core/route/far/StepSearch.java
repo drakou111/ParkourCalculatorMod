@@ -207,10 +207,12 @@ final class StepSearch {
     }
 
     boolean backs(StepArrival via, StepMap.Step step, long nanos, List<StepArrival> landings) {
-        if (!StepBack.asks(via, step.to)) {
+        if (!StepBack.ON || !StepBack.asks(via, step.to)) {
             return false;
         }
+        long began = System.nanoTime();
         StepBack.Answer got = board.back.lands(board, via, step, nanos);
+        if (StepBack.DBG) System.out.printf("DBG backs via tick %d node %d (%.1f %.1f %.1f) to node %d (%.1f %.1f %.1f): %s, back %d, miss %.4f, %.0f ms%n", via.tick, via.node.id, via.node.x, via.node.height, via.node.z, step.to.id, step.to.x, step.to.height, step.to.z, got.lands() ? "LANDS" : "no", got.back, got.miss, (System.nanoTime() - began) / 1e6);
         if (!got.lands()) {
             return false;
         }
