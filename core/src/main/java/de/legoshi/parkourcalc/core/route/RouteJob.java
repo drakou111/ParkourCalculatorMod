@@ -51,7 +51,7 @@ final class RouteJob {
     private static final double APART = 48.0;
     private static final long LATE_NANOS = 10_000_000_000L;
     private static final long TURN_NANOS = 1_000_000_000L;
-    private static final int TURNS = 3;
+    private static final int TURNS = 8;
     private static final long ALONE_NANOS = Runtime.getRuntime().availableProcessors() < 8 ? 2_000_000_000L : 500_000_000L;
     private static final long BUDGET_NANOS = 120_000_000_000L;
     private static final int SMOOTH_SHARE = 4;
@@ -443,7 +443,7 @@ final class RouteJob {
     }
 
     private boolean pressesNow() {
-        return late && (mapped || ticks > 0 || (System.nanoTime() - began) / TURN_NANOS % TURNS == 0);
+        return late && (mapped || ticks > 0 || presser.hasClimbed() || (System.nanoTime() - began) / TURN_NANOS % TURNS == 0);
     }
 
     private boolean pressIsOver() {
