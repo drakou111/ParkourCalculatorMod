@@ -444,7 +444,7 @@ final class StepDarts {
                 if (legs.size() < back) {
                     break;
                 }
-                FastWorld still = still(from.at.tick, near.from.at.tick + near.keys.length + LATEST);
+                FastWorld still = ModelReplay.steady(worlds, from.at.tick, near.from.at.tick + near.keys.length + LATEST);
                 if (still == null) {
                     break;
                 }
@@ -456,16 +456,6 @@ final class StepDarts {
                 }
             }
         }
-    }
-
-    private FastWorld still(int first, int last) {
-        FastWorld out = world(first);
-        for (int t = first + 1; t <= last && t < worlds.length; t++) {
-            if (world(t) != out) {
-                return null;
-            }
-        }
-        return out;
     }
 
     private boolean joins(Held from, List<Held> legs, Aim aim, int[] keys, float[] yaws, int[] cuts) {
