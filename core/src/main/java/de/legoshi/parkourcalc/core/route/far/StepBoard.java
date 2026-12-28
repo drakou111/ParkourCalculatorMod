@@ -176,6 +176,7 @@ final class StepBoard {
     private Runnable shorter;
     private int picks;
     private long worked;
+    private long scouted;
     private long waded;
     private int wading;
     private int turns;
@@ -351,6 +352,10 @@ final class StepBoard {
         return null;
     }
 
+    private boolean looksAhead() {
+        return workers == 1 ? scouted <= worked : scouting < workers * 3 / 4;
+    }
+
     synchronized void done(Job job) {
         active--;
         narrowing -= job.window == null ? 0 : 1;
@@ -363,6 +368,7 @@ final class StepBoard {
         }
         if (job.ahead != null) {
             scouting--;
+            scouted += nanos;
             notifyAll();
             return;
         }
@@ -384,7 +390,7 @@ final class StepBoard {
     }
 
     private Job chosen() {
-        StepScout.Ahead ahead = scout == null || !spreads || best < Integer.MAX_VALUE || scouting * 4 >= workers * 3 ? null : scout.next();
+        StepScout.Ahead ahead = scout == null || !spreads || best < Integer.MAX_VALUE || !looksAhead() ? null : scout.next();
         if (ahead != null) {
             return new Job(ahead);
         }
