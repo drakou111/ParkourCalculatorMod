@@ -23,12 +23,10 @@ import java.util.function.Function;
 
 final class StepBack {
 
-    static final boolean DBG = Boolean.getBoolean("backDbg");
-    static final boolean ON = !Boolean.getBoolean("noStepBack");
     static final int DEEPEST = 6;
     private static final int ENDS = 2;
     private static final long END_NANOS = 50_000_000L;
-    private static final long AIM_NANOS = Long.getLong("backAimMs", 150L) * 1_000_000L;
+    private static final long AIM_NANOS = 300_000_000L;
     private static final long JOIN_NANOS = 60_000_000L;
     private static final int LONGEST = 90;
     private static final int[] LATER = {0, 1, 2, 3, 4, 5, 6, 8};
@@ -244,7 +242,6 @@ final class StepBack {
                     round.turn = Math.min(round.turn, turn);
                 }
             }
-            if (DBG) System.out.printf("DBG back %d turn %d: joined %d ticks, %s miss %.4f%n", back, turn, whole.ticks(), out.isEmpty() ? "no landing" : "LANDS", whole.miss());
             if (!out.isEmpty()) {
                 return new Answer(out, back, 0.0);
             }
@@ -311,7 +308,6 @@ final class StepBack {
         }
         HopLine line = found;
         double[] landing = {slowest.posX, slowest.posZ, slowest.motionX, slowest.motionZ};
-        if (DBG) System.out.printf("DBG end line %d ticks from takeoff %.3f %.3f speed %.3f heading %.0f, slowest landing speed %.3f, asked %d%n", line.ticks(), takeoff.posX, takeoff.posZ, speed, Math.toDegrees(Math.atan2(takeoff.motionZ, takeoff.motionX)), Math.hypot(slowest.motionX, slowest.motionZ), jump.asked);
         synchronized (jump) {
             jump.landed++;
             End same = jump.ends.stream().filter(end -> end.line.text().equals(line.text())).findFirst().orElse(null);
@@ -418,7 +414,6 @@ final class StepBack {
                 }
                 HopLine line = aims.aiming.line(goals.apply(via.node), ends);
                 aims.aiming = null;
-                if (DBG) System.out.printf("DBG %s candidate kind %d: %s%n", from == via ? "run-up" : "last jump", aims.aimed, line == null ? "none" : line.ticks() + " ticks " + line.text());
                 aims.aimed++;
                 if (line != null && aims.lines.stream().noneMatch(one -> one.text().equals(line.text()))) {
                     aims.lines.add(line);
