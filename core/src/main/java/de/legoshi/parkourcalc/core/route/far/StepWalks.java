@@ -67,9 +67,20 @@ final class StepWalks {
         List<StepMap.Step> steps = board.leading(from);
         steps = new ArrayList<StepMap.Step>(steps.subList(0, Math.min(MOST_STEPS, steps.size())));
         steps.removeIf(step -> away(step, p) < NEARER);
-        if (steps.isEmpty()) {
-            return;
+        if (!steps.isEmpty()) {
+            walks(from, steps);
         }
+    }
+
+    boolean walks(StepArrival from, StepMap.Step step) {
+        if (!from.node.stands() || !from.player.onGround || from.player.inWater || away(step, from.player) < NEARER || !known.add(from)) {
+            return false;
+        }
+        return walks(from, Collections.singletonList(step));
+    }
+
+    private boolean walks(StepArrival from, List<StepMap.Step> steps) {
+        FastPlayer p = from.player;
         List<Place> places = spread(from);
         Map<Place, Set<StepMap.Step>> toward = new LinkedHashMap<Place, Set<StepMap.Step>>();
         for (StepMap.Step step : steps) {
@@ -99,6 +110,7 @@ final class StepWalks {
             }
         }
         toward.forEach((place, onward) -> walks(from, place, onward));
+        return !toward.isEmpty();
     }
 
     private static boolean falls(StepArrival from, StepMap.Step step) {
@@ -123,7 +135,7 @@ final class StepWalks {
         Map<Long, Integer> seen = new HashMap<Long, Integer>();
         PriorityQueue<Place> open = new PriorityQueue<Place>((a, b) -> Integer.compare(a.ticks, b.ticks));
         open.add(new Place(null, from.node, from.player, 0, 0, 0.0F));
-        Movement189 movement = Movement189.on(board.worlds.at(from.tick));
+        Movement189 movement = Movement189.on(board.worlds(from).at(from.tick));
         while (!open.isEmpty() && out.size() < MOST_PLACES && !board.task.over()) {
             Place at = open.poll();
             if (at.before != null && seen.putIfAbsent(key(at.player), at.ticks) != null) {
@@ -146,9 +158,9 @@ final class StepWalks {
         FastPlayer p = at.player.copy();
         int keys = jumps ? StepRuns.RUN | FastMovement.JUMP : StepRuns.RUN | FastMovement.A;
         for (int tick = 0; tick < LONGEST_HOP; tick++) {
-            board.worlds.tick(movement, p, from.tick + at.ticks + tick, pressed(keys, tick), faces(keys, heading, tick));
+            board.worlds(from).tick(movement, p, from.tick + at.ticks + tick, pressed(keys, tick), faces(keys, heading, tick));
             if (p.onGround ? jumps || tick + 1 >= STRIDE : !jumps) {
-                StepLand.Node node = p.onGround ? board.ground.under(p, board.worlds.at(from.tick + at.ticks + tick)) : null;
+                StepLand.Node node = p.onGround ? board.ground.under(p, board.worlds(from).at(from.tick + at.ticks + tick)) : null;
                 return node != null && Math.abs(node.height - from.node.height) < LEVEL ? new Place(at, node, p, at.ticks + tick + 1, keys, heading) : null;
             }
         }
