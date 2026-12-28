@@ -300,6 +300,10 @@ final class StepScout {
         return StepBounces.springs(node) ? board.steps.known(node).stream().filter(step -> step.carried(speed)).mapToDouble(step -> ends(step, speed)).min().orElse(StepMap.NEVER) : reach.left(node);
     }
 
+    double nears(StepMap.Step step) {
+        return StepBounces.springs(step.to) ? board.steps.left(step.to) : reach.left(step.to);
+    }
+
     double ends(StepMap.Step step, double speed) {
         return step.cost(speed) + risks(step) + board.steps.ends(step, reach);
     }
