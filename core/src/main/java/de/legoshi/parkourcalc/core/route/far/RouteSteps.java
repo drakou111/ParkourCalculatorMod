@@ -12,6 +12,7 @@ import java.util.function.BooleanSupplier;
 
 public final class RouteSteps implements RouteEngine {
 
+    private static final double LEAST_LEFT = 40.0;
     private static final long KEPT_MEGABYTES = 150L;
     private static final long WORKER_MEGABYTES = 116L;
 
@@ -58,7 +59,7 @@ public final class RouteSteps implements RouteEngine {
             return board;
         });
         StepBoard first = wider.next(null);
-        return first == null || !StepScout.far(first.steps, first.map) ? null : new Doors(task, wider, first);
+        return first == null || !first.map.leads() || first.steps.left(first.map.start) < LEAST_LEFT ? null : new Doors(task, wider, first);
     }
 
     public static final class Doors {
