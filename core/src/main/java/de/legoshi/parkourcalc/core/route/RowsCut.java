@@ -38,6 +38,7 @@ final class RowsCut {
 
     private static final int OTHERS = 8;
     private static final double OTHERS_NANOS = 1.0e7;
+    private static final double WEAKER = 1.0e-3;
     private static final double NEAR = 0.1;
     private static final double JOINED_NANOS = 2.0e8;
     private static final double JOINED_SHARE = 5.6;
@@ -524,7 +525,7 @@ final class RowsCut {
     }
 
     private static NearGoal near(FastPlayer p) {
-        return new NearGoal(p.posX, p.posY, p.posZ, NEAR);
+        return new NearGoal(p.posX, p.posY, p.posZ, NEAR, p.motionY - WEAKER);
     }
 
     private static RungGoal rung(FastPlayer p) {
