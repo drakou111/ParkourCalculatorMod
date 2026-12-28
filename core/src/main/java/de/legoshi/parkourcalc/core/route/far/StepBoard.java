@@ -82,7 +82,7 @@ final class StepBoard {
         private double worth;
         private boolean untried;
         private boolean runs;
-        boolean walks;
+        StepLand.Node walks;
 
         private Job() {
             this(null, null);
@@ -217,6 +217,10 @@ final class StepBoard {
         if (out != null) {
             put(new StepArrival(start, map.start, out.player, out.keys(new int[0]), out.yaws(new float[0])));
         }
+    }
+
+    int workers() {
+        return workers;
     }
 
     int best() {

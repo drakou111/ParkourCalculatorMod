@@ -197,7 +197,7 @@ public final class RouteSteps implements RouteEngine {
                 return;
             }
             if (!job.drifts()) {
-                if (job.walks && walks.walks(job.from, job.step)) {
+                if (job.walks != null && walks.walks(job.from, job.step, job.walks)) {
                     board.walked(job);
                     return;
                 }
